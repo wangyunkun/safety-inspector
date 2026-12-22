@@ -310,9 +310,9 @@ html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);
     </div>
     <div style="padding:8px 14px;font-size:12px;color:var(--text-hint);line-height:1.7">
       ⚡ 分析速度说明：<br>
-      🚀 最快模式：Qwen3.8-Flash，适合快速批量初筛；<br>
+      🚀 最快模式：Qwen3.8-Flash / Qwen3.7-Flash，适合快速批量初筛；<br>
       ⚖️ 平衡模式：Qwen3.7-Plus，兼顾速度与识别完整性；<br>
-      🎯 最全面模式：Qwen3.8-Max-0902，适合正式安全质量检查报告。<br>
+      🎯 最全面模式：Qwen4-Max（最新旗舰），适合正式安全质量检查报告。<br>
       ⚡ 快速识别：每张图只调用一次模型，现场先出结果；重点图片可在详情页点「深度复核」。
     </div>
     <div class="scroll-area" id="home-scroll">
@@ -391,9 +391,11 @@ html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);
             <span class="settings-icon">🤖</span>
             <span class="settings-label">模型</span>
             <select class="settings-select" id="s-provider">
-              <option value="qwen3.8-max-0902">Qwen3.8-Max-0902（推荐｜最高精度）</option>
-              <option value="qwen3.7-plus">Qwen3.7-Plus（推荐｜速度与精度平衡）</option>
-              <option value="qwen3.8-flash">Qwen3.8-Flash（推荐｜最快分析）</option>
+              <option value="qwen4-max">Qwen4-Max（最新旗舰｜最高精度）</option>
+              <option value="qwen3.8-max-0902">Qwen3.8-Max-0902（快照锁定｜高精度）</option>
+              <option value="qwen3.7-plus">Qwen3.7-Plus（速度与精度平衡）</option>
+              <option value="qwen3.8-flash">Qwen3.8-Flash（快速分析）</option>
+              <option value="qwen3.7-flash">Qwen3.7-Flash（极速｜低成本）</option>
             </select>
           </div>
           <div class="settings-item">
@@ -401,8 +403,10 @@ html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);
             <span class="settings-label">快速识别模型</span>
             <select class="settings-select" id="s-fast-provider">
               <option value="qwen3.8-flash">Qwen3.8-Flash（最快，默认）</option>
+              <option value="qwen3.7-flash">Qwen3.7-Flash（极速｜更低成本）</option>
               <option value="qwen3.7-plus">Qwen3.7-Plus（速度与精度平衡）</option>
-              <option value="qwen3.8-max-0902">Qwen3.8-Max-0902（最高精度）</option>
+              <option value="qwen4-max">Qwen4-Max（最新旗舰｜最高精度）</option>
+              <option value="qwen3.8-max-0902">Qwen3.8-Max-0902（高精度快照）</option>
               <option value="same">同上方模型</option>
             </select>
           </div>
@@ -555,11 +559,14 @@ html,body{height:100%;width:100%;overflow:hidden;background:var(--bg);
 // 常量
 // =============================================
 const PROVIDERS = {
-  // 使用带日期的快照锁定模型版本，减少服务端别名升级导致的行为漂移。
+  // 2026-12 更新：新增最新旗舰 Qwen4-Max（支持图片/视频理解 + JSON Object）与 Qwen3.7-Flash。
+  // 带日期快照用于锁定模型版本，减少服务端别名升级导致的行为漂移。
+  'qwen4-max':        {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen4-max',jsonMode:true},
   'qwen3.8-max-0902': {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen3.8-max-0902',jsonMode:true},
   'qwen3.8-max':      {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen3.8-max',jsonMode:true},
   'qwen3.7-plus':     {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen3.7-plus',jsonMode:true},
   'qwen3.8-flash':    {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen3.8-flash',jsonMode:true},
+  'qwen3.7-flash':    {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen3.7-flash',jsonMode:true},
   // 旧模型保留，便于 API Key 未开通新模型时回退。
   'qwen2.5-vl-72b':  {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen2.5-vl-72b',jsonMode:false},
   'qwen-vl-max':      {url:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen-vl-max',jsonMode:false},
@@ -573,7 +580,7 @@ const API_ENDPOINTS = {
 };
 function getProviderConfig(key) {
   const k = key || config.provider;
-  const provider = PROVIDERS[k] || PROVIDERS['qwen3.8-max-0902'];
+  const provider = PROVIDERS[k] || PROVIDERS['qwen4-max'];
   // 硅基流动使用独立 Endpoint，不套用百炼地域。
   if (k === 'siliconflow') return {...provider};
   const region = config.api_region || 'cn-beijing';
@@ -1329,7 +1336,7 @@ ${current || '当前没有问题记录。'}
 // =============================================
 // 状态
 // =============================================
-let tasks = [], config = {api_key:'', provider:'qwen3.8-max-0902', api_region:'cn-beijing', fast_provider:'qwen3.8-flash'};
+let tasks = [], config = {api_key:'', provider:'qwen4-max', api_region:'cn-beijing', fast_provider:'qwen3.8-flash'};
 let currentTab = 0, currentDetailTask = null;
 let editingItem = null, editingTaskId = null;
 let totalAnalyzing = 0, doneAnalyzing = 0;
@@ -1473,12 +1480,12 @@ function loadConfig() {
   try{
     const s=localStorage.getItem('sc_cfg');
     if(s) config={...config,...JSON.parse(s)};
-    // 原版本的视觉模型默认升级到固定快照；用户仍可在设置中切回兼容模型。
-    if(['qwen2.5-vl-72b','qwen-vl-max','siliconflow'].includes(config.provider)) config.provider='qwen3.8-max-0902';
+    // 原版本的视觉模型默认升级到最新旗舰 Qwen4-Max；用户仍可在设置中切回其他模型。
+    if(['qwen2.5-vl-72b','qwen-vl-max','siliconflow'].includes(config.provider)) config.provider='qwen4-max';
   }catch(e){}
   config.api_region='cn-beijing';
   document.getElementById('s-apikey').value=config.api_key||'';
-  document.getElementById('s-provider').value=PROVIDERS[config.provider]?config.provider:'qwen3.8-max-0902';
+  document.getElementById('s-provider').value=PROVIDERS[config.provider]?config.provider:'qwen4-max';
   // 页面中没有 s-region 控件：原写法 getElementById('s-region').value 会抛 TypeError，
   // 导致后面的企业内规恢复与 updateCount 全部不执行。改为有则赋值。
   const regionEl=document.getElementById('s-region');
@@ -2612,8 +2619,10 @@ async function callAIOnce(preset, system, user, imageInput, temp=0.1, maxTokens=
     max_tokens:maxTokens,
     messages:[{role:'system',content:String(system||'')},{role:'user',content:userContent}]
   };
-  // Qwen3.7/3.8 官方支持 JSON Object 模式；旧供应商/旧模型使用解析器兼容模式。
+  // Qwen3.7/3.8/Qwen4 官方支持 JSON Object 模式；旧供应商/旧模型使用解析器兼容模式。
   if(preset.jsonMode) body.response_format={type:'json_object'};
+  // Qwen3.x/Qwen4 为混合思考模型，默认开启深度思考；现场快速检查显式关闭，降低时延与token消耗。
+  if(/dashscope/i.test(preset.url) && /^qwen(3|4)/i.test(preset.model)) body.enable_thinking=false;
   body.stream = true; // 走 SSE：用“空闲超时”代替“总时长一刀切”，避免长视觉JSON被误判超时
   const totalMs = resolveTotalTimeoutMs(!!dataUrl, maxTokens, retries || 0);
   const resp=await fetchWithTimeout(`${preset.url}/chat/completions`,{
@@ -2626,9 +2635,10 @@ async function callAIOnce(preset, system, user, imageInput, temp=0.1, maxTokens=
     const message=e.error?.message||e.message||`HTTP ${resp.status}`;
     const errorCode=e.error?.code||e.code||e.error?.type||'';
     const requestId=e.request_id||e.requestId||e.error?.request_id||'';
-    if(preset.jsonMode && /response_format|json_object|unsupported|not support/i.test(message)) {
-      // 兼容服务端尚未开放JSON模式的账号/区域：本次请求降级一次，但仍强制提示词+本地JSON验证。
-      const fallback={...body}; delete fallback.response_format; fallback.stream=true;
+    const thinkingParamError=/enable_thinking/i.test(message)||(/thinking/i.test(message)&&/parameter|unsupported|not support|invalid/i.test(message));
+    if((preset.jsonMode && /response_format|json_object|unsupported|not support/i.test(message)) || thinkingParamError) {
+      // 兼容服务端尚未开放JSON模式或思考参数的账号/区域：本次请求降级一次，但仍强制提示词+本地JSON验证。
+      const fallback={...body}; delete fallback.response_format; delete fallback.enable_thinking; fallback.stream=true;
       const retry=await fetchWithTimeout(`${preset.url}/chat/completions`,{
         method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${config.api_key}`},body:JSON.stringify(fallback)
       }, resolveTotalTimeoutMs(!!dataUrl, maxTokens, (retries||0)+1), AI_IDLE_TIMEOUT_MS);
